@@ -3,6 +3,12 @@
 # 使い方: python3 tools/make_dkiso2_codes.py   → codes/Dkiso2/NN_*.R を上書き
 # Stan のコード(stan: ラベル)は載せない＝学生が書く。課題の配布コード(codes/Dkiso2/kadai/)は別に置く
 import re
+# テキストのコードだけでは通らないところの補い(サイトで追記・2026-11-29 の通し確認で判明)
+PRELUDE = {"13": ['dat <- read_csv("Weight.csv")  ## サイトで追記: 体重のデータ(テキストには読み込みのコードがない)'],
+           "14": ['dat <- read_csv("Weight.csv")  ## サイトで追記: 体重のデータ(テキストには読み込みのコードがない)']}
+BEFORE = {("05", "7.3"): ['modelC <- cmdstanr::cmdstan_model("ttest03.stan")  ## サイトで追記: テキストではコード7.6で作るモデルを先に作っておく']}
+ELLIPSIS_RE = re.compile(r"^\s*\.\.\.(\(.*\))?\.*\s*$")
+STAN_RE = re.compile(r"^\s*(data|parameters|model|generated quantities|transformed data|transformed parameters|functions)\s*\{", re.M)
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 T = ROOT.parent / "psychometrics_syllabus/Psychometrics/v1_2/course_materials2/tex"
@@ -40,9 +46,28 @@ for no, texs, fname in CHAP:
     lines += ["", "# 準備 ----------------------------------------------------------------------", "", "rm(list = ls())"]
     if uses_stan:
         lines += ["library(tidyverse)", "library(cmdstanr)", 'source("00_Appendix2_functions.R")']
+    lines += PRELUDE.get(no, [])
     lines.append("")
     for num, cap, body in blocks:
         head = f"# コード{num} {cap} "
-        lines += ["", head + "-" * max(4, 60 - len(head)), "", body]
+        lines += ["", head + "-" * max(4, 60 - len(head)), ""]
+        lines += BEFORE.get((no, num), [])
+        if STAN_RE.search(body):
+            # ラベルは code: でも中身は Stan のもの(テキストのコード1.1・6.4 など)＝載せない
+            lines.append("## このコードは Stan のコードなので載せていない(テキストを見て自分で書く)")
+        elif re.match(r"^\s*> ", body):
+            # コンソールの写し＝命令の行(> と +)だけをコードにし，出力はコメントにする
+            for l in body.split("\n"):
+                if l.startswith("> "):
+                    lines.append(l[2:])
+                elif l.startswith("+ "):
+                    lines.append(l[2:])
+                elif l.strip():
+                    lines.append("## " + l)
+        else:
+            for l in body.split("\n"):
+                lines.append("## " + l.strip() + "  (テキストで省略している部分)" if ELLIPSIS_RE.match(l) else l)
+            if re.search(r"^\s*rm\(list = ls\(\)\)", body, re.M) and uses_stan:
+                lines.append('source("00_Appendix2_functions.R")  ## サイトで追記: 上の rm(list = ls()) で補助関数も消えるので読み直す')
     (OUT / fname).write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
     print(f"{no} {fname}: R {len(blocks)}本(Stan {len(stans)}本は載せない)")

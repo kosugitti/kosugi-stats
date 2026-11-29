@@ -20,6 +20,7 @@ library(tidyverse)
 library(bayesplot)
 # データ
 x <- c(-27.020, 3.570, 8.191, 9.898, 9.603, 9.945, 10.056)
+source("00_Appendix2_functions.R")  ## サイトで追記: 上の rm(list = ls()) で補助関数も消えるので読み直す
 
 # コード5.3 cmdstanrパッケージによる呼び出し ------------------------------
 

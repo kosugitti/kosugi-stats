@@ -32,7 +32,7 @@ dataSet <- list(N=N, X=X)
 
 # コード9.4 対応ある二群の仮想データ・整然版 ----------------------------------
 
-...
+## ...  (テキストで省略している部分)
 X <- mvrnorm(N, mu, SIG)
 tidy_data <- X %>%
   as.data.frame() %>%  as_tibble() %>%

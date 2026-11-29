@@ -10,33 +10,11 @@ rm(list = ls())
 
 # コード1.1 インデントのないコード ---------------------------------------
 
-data {
-int<lower=0> N;
-array[N] real y;}
-parameters {
-real mu;
-real<lower=0> sigma;}
-model {
-for(i in 1:N)
-y[i]~normal(mu, sigma);}
+## このコードは Stan のコードなので載せていない(テキストを見て自分で書く)
 
 # コード1.2 インデントのあるコード ---------------------------------------
 
-data {
-  int<lower=0> N;
-  array[N] real y;
-}
-
-parameters {
-  real mu;
-  real<lower=0> sigma;
-}
-
-model {
-    for( i in 1:N ){
-        y[i] ~ normal(mu, sigma);
-    }
-}
+## このコードは Stan のコードなので載せていない(テキストを見て自分で書く)
 
 # コード2.1 代入操作 ----------------------------------------------
 

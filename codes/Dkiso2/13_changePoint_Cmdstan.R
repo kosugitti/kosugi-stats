@@ -11,6 +11,7 @@ rm(list = ls())
 library(tidyverse)
 library(cmdstanr)
 source("00_Appendix2_functions.R")
+dat <- read_csv("Weight.csv")  ## サイトで追記: 体重のデータ(テキストには読み込みのコードがない)
 
 
 # コード15.2 混合分布モデルのコード --------------------------------------
