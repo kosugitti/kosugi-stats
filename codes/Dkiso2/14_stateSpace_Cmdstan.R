@@ -66,7 +66,7 @@ plot(g)
 fit1.df %>%
   filter(Varname %in% c("muZero", "sig", "tau"))
 
-## 図16.3 2020年の体重変化(テキストではコード16.2より前に出てくる図。2020年1月から2021年12月までのデータ)
+## 図16.3 2020年以降の体重変化(テキストではコード16.2より前に出てくる図。2020年1月から2021年12月までのデータ)
 dat1 %>%
   ggplot(aes(x = date, y = weight)) +
   geom_point()
@@ -98,7 +98,7 @@ dataSet <- list(L = NROW(fullDays), W = fullDays$weight,
 
 # コード16.7 欠測値補間モデルの推定 --------------------------------------
 
-model2 <- cmdstan_model("StateSpaceMiss.stan")
+model2 <- cmdstan_model("StateSpace2.stan")
 fit2 <- model2$sample(
   data = dataSet,
   chains = 4,
@@ -176,11 +176,11 @@ g <- ggplot(data = plot.tmp) +
   scale_x_date(date_breaks = "1 month",
                 limits = as.Date(c("2020-01-01", "2020-05-01"))) +
   theme(legend.position = "none")
+plot(g)
 
 ## ---- テキストの出力と図(サイトで追記) ----
-## 図16.6 欠損していても推定できる(コード16.8は図を g に入れるところまでなので，ここで描く)
+## 図16.6 欠損していても推定できる(コード16.8の最後の plot(g) で描いた図)
 ## 黒点が実測値，緑点と赤いエラーバーが状態 mu の推定値，青いエラーバーが欠測の日の体重の推定値
-plot(g)
 ## 本文で触れている2020年1月12日(欠測の日)の推定値
 plot.tmp %>%
   filter(date == as.Date("2020-01-12")) %>%
@@ -192,53 +192,10 @@ fullDays <-
   data.frame(date = as.Date("2020/01/01"):as.Date("2021/12/31")) %>%
   mutate(date = as.Date(date, origin = "1970-01-01")) %>%
   left_join(dat1, by = "date") %>%
-  tidyr::replace_na(list(weight = 999, bodyFat = 999))
+  tidyr::replace_na(list(weight = 999))
 dataSet <- list(L = NROW(fullDays), W = fullDays$weight,
                 Nmiss = sum(fullDays$weight == 999))
-fit2 <- model2$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4
-)
-fit2.df <- summaryFunction(fit2)
-Est2 <- fit2.df %>%
-  dplyr::filter(str_detect(Varname, "mu")) %>%
-  dplyr::filter(!str_detect(Varname, "muZero")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
-  as.numeric()) %>%
-  arrange(ID) %>%
-  select(ID, MAP, U95, L95)
-Est2miss <- fit2.df %>%
-  dplyr::filter(str_detect(Varname, "Miss_W")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
-  as.numeric()) %>%
-  arrange(ID) %>%
-  select(ID, MAP, U95, L95)
-plot.tmp <- plotFunction(fullDays, Est2, Est2miss)
-g2 <- g %+% plot.tmp +
-  scale_x_date(date_breaks = "1 month",
-               limits = as.Date(c("2021-05-01", "2021-12-31")))
-plot(g2)
-
-# コード16.10 予想される2021年末の体重(一部略) -----------------------------
-
-plot.tmp %>% tail
-## # A tibble: 6 × 11
-## # Rowwise:
-##      ID date       weight bodyFat   MAP   U95   L95   FLG weight2 weight2U
-##   <dbl> <date>      <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>    <dbl>
-## 1   738 2021-12-26    999     999  82.3  83.8  80.5     2    82.1     84.0
-## 2   739 2021-12-27    999     999  82.3  83.8  80.5     2    82.1     84.0
-## 3   740 2021-12-28    999     999  82.4  83.9  80.5     2    81.9     84.0
-## 4   741 2021-12-29    999     999  82.3  83.9  80.5     2    82.1     84.1
-## 5   742 2021-12-30    999     999  82.2  84.0  80.4     2    82.2     84.1
-## 6   743 2021-12-31    999     999  82.3  84.0  80.4     2    82.2     84.2
-## # ℹ 1 more variable: weight2L <dbl>
-
-# コード16.12 2階差分トレンドモデルの推定 ----------------------------------
-
-model3 <- cmdstan_model("StateSpaceTrend.stan")
-fit3 <- model3$sample(
+fit3 <- model2$sample(
   data = dataSet,
   chains = 4,
   parallel_chains = 4
@@ -258,10 +215,68 @@ Est3miss <- fit3.df %>%
   arrange(ID) %>%
   select(ID, MAP, U95, L95)
 plot.tmp <- plotFunction(fullDays, Est3, Est3miss)
-g3 <- g %+% plot.tmp +
+g <- ggplot(data = plot.tmp) +
+  geom_point(aes(x = date, y = weight2)) +
+  geom_errorbar(aes(x = date, y = weight2, ymin = weight2L,
+                    ymax = weight2U, color = palette()[2])) +
+  geom_point(aes(x = date, y = MAP, color = palette()[3])) +
+  geom_errorbar(aes(x = date, y = MAP, ymin = L95,
+                    ymax = U95, color = palette()[4])) +
   scale_x_date(date_breaks = "1 month",
-               limits = as.Date(c("2021-05-01", "2021-12-31")))
-plot(g3)
+                limits = as.Date(c("2021-05-01", "2021-12-31"))) +
+  theme(legend.position = "none")
+plot(g)
+
+# コード16.10 予想される2021年末の体重(一部略) -----------------------------
+
+plot.tmp %>% tail
+## # A tibble: 6 × 11
+## # Rowwise:
+##      ID date       weight bodyFat   MAP   U95   L95   FLG weight2 weight2U
+##   <dbl> <date>      <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>    <dbl>
+## 1   738 2021-12-26    999      NA  82.3  83.8  80.5     2    82.1     84.0
+## 2   739 2021-12-27    999      NA  82.3  83.8  80.5     2    82.1     84.0
+## 3   740 2021-12-28    999      NA  82.4  83.9  80.5     2    81.9     84.0
+## 4   741 2021-12-29    999      NA  82.3  83.9  80.5     2    82.1     84.1
+## 5   742 2021-12-30    999      NA  82.2  84.0  80.4     2    82.2     84.1
+## 6   743 2021-12-31    999      NA  82.3  84.0  80.4     2    82.2     84.2
+## # ℹ 1 more variable: weight2L <dbl>
+
+# コード16.12 2階差分トレンドモデルの推定 ----------------------------------
+
+model3 <- cmdstan_model("StateSpace3.stan")
+fit4 <- model3$sample(
+  data = dataSet,
+  chains = 4,
+  parallel_chains = 4,
+  iter_sampling = 5000
+)
+fit4.df <- summaryFunction(fit4)
+Est4 <- fit4.df %>%
+  dplyr::filter(str_detect(Varname, "mu")) %>%
+  dplyr::filter(!str_detect(Varname, "muZero")) %>%
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
+  as.numeric()) %>%
+  arrange(ID) %>%
+  select(ID, MAP, U95, L95)
+Est4miss <- fit4.df %>%
+  dplyr::filter(str_detect(Varname, "Miss_W")) %>%
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
+  as.numeric()) %>%
+  arrange(ID) %>%
+  select(ID, MAP, U95, L95)
+plot.tmp <- plotFunction(fullDays, Est4, Est4miss)
+g <- ggplot(data = plot.tmp) +
+  geom_point(aes(x = date, y = weight2)) +
+  geom_errorbar(aes(x = date, y = weight2, ymin = weight2L,
+                    ymax = weight2U, color = palette()[2])) +
+  geom_point(aes(x = date, y = MAP, color = palette()[3])) +
+  geom_errorbar(aes(x = date, y = MAP, ymin = L95,
+                    ymax = U95, color = palette()[4])) +
+  scale_x_date(date_breaks = "1 month",
+                limits = as.Date(c("2021-05-01", "2021-12-31"))) +
+  theme(legend.position = "none")
+plot(g)
 
 # コード16.13 2階差分トレンドで予想される2021年末の体重(一部略) --------------------
 
@@ -270,10 +285,10 @@ plot.tmp %>% tail()
 ## # Rowwise:
 ##      ID date       weight bodyFat   MAP   U95   L95   FLG weight2 weight2U
 ##   <dbl> <date>      <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>    <dbl>
-## 1   738 2021-12-26    999     999  83.2  85.5  82.0     2    83.1     85.6
-## 2   739 2021-12-27    999     999  83.3  85.7  81.9     2    83.2     85.8
-## 3   740 2021-12-28    999     999  83.4  85.9  81.9     2    83.4     86.0
-## 4   741 2021-12-29    999     999  83.5  86.0  81.9     2    83.7     86.1
-## 5   742 2021-12-30    999     999  83.5  86.2  81.9     2    83.5     86.3
-## 6   743 2021-12-31    999     999  83.6  86.4  81.8     2    83.7     86.5
+## 1   738 2021-12-26    999      NA  83.4  85.7  82.0     2    83.5     85.8
+## 2   739 2021-12-27    999      NA  83.5  85.9  81.9     2    83.8     86.0
+## 3   740 2021-12-28    999      NA  83.6  86.0  81.9     2    83.6     86.1
+## 4   741 2021-12-29    999      NA  83.6  86.2  81.9     2    83.8     86.3
+## 5   742 2021-12-30    999      NA  83.7  86.4  81.9     2    84.0     86.5
+## 6   743 2021-12-31    999      NA  83.7  86.5  81.8     2    83.9     86.7
 ## # ℹ 1 more variable: weight2L <dbl>

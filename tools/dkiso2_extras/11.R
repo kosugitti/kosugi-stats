@@ -6,12 +6,21 @@ dat.tmp %>%
   geom_density(color = "red")
 
 ## 図13.2 Tigersの選手を年俸で階層的クラスタリング(ウォード法による)
-## 樹形図は R の標準の plot で描き，2つのクラスターを枠で囲んだ
-hc <- dat.tmp$salary.log %>%
+## dendextend パッケージ(install.packages("dendextend") で入れておく)で2つのクラスターに色を付け，
+## 樹形図の線分を ggplot で描いた
+dend <- dat.tmp %>%
+  dplyr::select(salary.log) %>%
   dist() %>%
-  hclust(method = "ward.D2")
-plot(hc, labels = FALSE, hang = -1)
-rect.hclust(hc, k = 2, border = c("red", "cyan3"))
+  hclust(method = "ward.D2") %>%
+  as.dendrogram() %>%
+  dendextend::set("branches_k_color", k = 2) %>%
+  dendextend::as.ggdend()
+ggplot() +
+  geom_segment(
+    data = dend$segments,
+    aes(x = x, y = y, xend = xend, yend = yend, col = col), linewidth = 1
+  ) +
+  theme(legend.position = "none")
 
 ## MCMCの結果13.1 混合正規モデルの推定結果(平均と標準偏差だけを表示)
 mcmc <- fit %>% MCMCtoDF()

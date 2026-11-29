@@ -26,25 +26,25 @@ SIG[1,2] <- sd1 * sd2 * rho
 SIG[2,1] <- sd1 * sd2 * rho
 N <- 100
 library(MASS)
+set.seed(12345)
 X <- mvrnorm(N,mu,SIG)
 # Stanに与えるデータセット
 dataSet <- list(N=N, X=X)
 
-## ---- テキストの出力と図(サイトで追記) ----
-## MCMCの結果9.1 対応ある二群の仮想データを推定した結果
-## テキストのコード9.1(対応ある二群のデータ生成モデル)を paired.stan という名前で保存しておく
-## 乱数で作ったデータなので，数値はテキストと少しずれる
-model <- cmdstanr::cmdstan_model("paired.stan")
+# コード9.4 対応ある二群のモデルで推定するコード --------------------------------
+
+model <- cmdstanr::cmdstan_model("paired_t.stan")
 fit <- model$sample(
   data = dataSet,
   chains = 4,
-  parallel_chains = 4
+  iter_sampling = 5000,
+  iter_warmup = 1000,
+  parallel_chains = 4,
+  seed = 12345
 )
-fit %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
+fit %>% MCMCtoDF() %>% MCMCsummary()
 
-# コード9.4 対応ある二群の仮想データ・整然版 ----------------------------------
+# コード9.5 対応ある二群の仮想データ・整然版 ----------------------------------
 
 ## ...  (テキストで省略している部分)
 X <- mvrnorm(N, mu, SIG)
@@ -61,7 +61,7 @@ tidy_data <- X %>%
 tidy_data %>%
   dplyr::select(ID, name, value)
 
-# コード9.6 整然データ対応版 ------------------------------------------
+# コード9.7 整然データ対応版 ------------------------------------------
 
 dat_raw <- data.frame(ID = 1:4,
                       period1 = c(10,9,4,7),

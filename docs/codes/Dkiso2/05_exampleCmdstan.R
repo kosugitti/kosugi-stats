@@ -18,7 +18,7 @@ source("00_Appendix2_functions.R")
 groupA <- c(30, 50, 70, 90, 60, 50, 70, 60)
 groupB <- c(20, 40, 60, 40, 40, 50, 40, 30)
 dataSet <- list(X1 = groupA, X2 = groupB, N1 = 8, N2 = 8, C = 3)
-modelC <- cmdstanr::cmdstan_model("ttest03.stan")
+modelC <- cmdstanr::cmdstan_model("ttest06.stan")
 sampling2 <- modelC$sample(
   data = dataSet,
   chains = 4,
@@ -35,8 +35,8 @@ sampling2 %>%
   MCMCsummary()
 
 ## 図7.1 事後分布と事後予測分布(テキストではコード7.3より前に出てくる図)
-## コード7.1(事後予測分布を作るコード)を ttest_pred.stan という名前で保存しておく
-modelP <- cmdstanr::cmdstan_model("ttest_pred.stan")
+## コード7.1(事後予測分布を作るコード)を ttest05.stan という名前で保存しておく
+modelP <- cmdstanr::cmdstan_model("ttest05.stan")
 samplingP <- modelP$sample(
   data = dataSet,
   chains = 4,
@@ -85,7 +85,7 @@ X2
 t.test(X1,X2)
 ## ベイズ推定(MCMCによるベイズ推定と差の分布)
 dataSet <- list(X1 = X1, X2 = X2, N1 = N, N2 = N, C = 3)
-modelC <- cmdstanr::cmdstan_model("ttest03.stan")
+modelC <- cmdstanr::cmdstan_model("ttest06.stan")
 sampling2 <- modelC$sample(
   data = dataSet,
   chains = 4,
@@ -95,7 +95,7 @@ sampling2 <- modelC$sample(
 )
 
 ## ---- テキストの出力と図(サイトで追記) ----
-## MCMCの結果7.2 パラメータリカバリの結果(ttest03.stan の推定結果)
+## MCMCの結果7.2 パラメータリカバリの結果(ttest06.stan の推定結果)
 sampling2 %>%
   MCMCtoDF() %>%
   MCMCsummary()
@@ -117,9 +117,9 @@ X1 <- rnorm(N, mu1, sig1)
 X2 <- rnorm(N, mu2, sig2)
 ## 本文の t(2.2337)=0.52828, p=0.6451 になる(X1 - X2 の向きなので t は負に出る)
 t.test(X1, X2)
-## 差の事後分布を見たいので，第6講のコード6.6 のモデル(ttest02.stan として保存したもの)を使う
+## 差の事後分布を見たいので，第6講の生成量つきのモデル(ttest03.stan として保存したもの)を使う
 dataSet <- list(X1 = X1, X2 = X2, N1 = N, N2 = N)
-modelD <- cmdstanr::cmdstan_model("ttest02.stan")
+modelD <- cmdstanr::cmdstan_model("ttest03.stan")
 sampling3 <- modelD$sample(
   data = dataSet,
   chains = 4,
