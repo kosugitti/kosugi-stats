@@ -61,6 +61,16 @@ g <- dat1 %>%
   geom_ribbon(fill = palette()[3], alpha = 0.2)
 plot(g)
 
+## ---- テキストの出力と図(サイトで追記) ----
+## 推定結果の要約(状態の初期値 muZero・観測誤差 sig・状態の変化の大きさ tau)
+fit1.df %>%
+  filter(Varname %in% c("muZero", "sig", "tau"))
+
+## 図16.3 2020年の体重変化(テキストではコード16.2より前に出てくる図。2020年1月から2021年12月までのデータ)
+dat1 %>%
+  ggplot(aes(x = date, y = weight)) +
+  geom_point()
+
 # コード16.3 日付は連続かな? -----------------------------------------
 
 dat1 %>%
@@ -76,6 +86,10 @@ fullDays <-
   mutate(date = as.Date(date, origin = "1970-01-01")) %>%
   left_join(dat1, by = "date") %>%
   tidyr::replace_na(list(weight = 999, bodyFat = 999))
+
+## ---- テキストの出力と図(サイトで追記) ----
+## 出力16.2 抜けている日を無くした完全データセット(先頭15行)
+fullDays %>% head(15)
 
 # コード16.6 Stanに与えるデータセット -----------------------------------
 
@@ -162,6 +176,15 @@ g <- ggplot(data = plot.tmp) +
   scale_x_date(date_breaks = "1 month",
                 limits = as.Date(c("2020-01-01", "2020-05-01"))) +
   theme(legend.position = "none")
+
+## ---- テキストの出力と図(サイトで追記) ----
+## 図16.6 欠損していても推定できる(コード16.8は図を g に入れるところまでなので，ここで描く)
+## 黒点が実測値，緑点と赤いエラーバーが状態 mu の推定値，青いエラーバーが欠測の日の体重の推定値
+plot(g)
+## 本文で触れている2020年1月12日(欠測の日)の推定値
+plot.tmp %>%
+  filter(date == as.Date("2020-01-12")) %>%
+  select(date, weight2, weight2L, weight2U)
 
 # コード16.9 年末までデータを伸ばして推定する ---------------------------------
 

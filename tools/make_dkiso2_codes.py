@@ -17,8 +17,24 @@ CHAP = [("01", ["x16_Programming1", "x17_Programming2"], "01_BasicProgramming.R"
         ("06", ["x22_modeling3"], "06_AnovaExampleCmdstan.R"), ("07", ["x23_modeling4"], "07_WithinExampleCmdstan.R"), ("08", ["x24_modeling5"], "08_categoricalCmdstan.R"),
         ("09", ["x25_GLM"], "09_GLM_Cmdstan.R"), ("10", ["x26_HLM"], "10_GLMM_Cmdstan.R"), ("11", ["x27_mixed"], "11_Mixture_Cmdstan.R"),
         ("12", ["x28_IRTonBayes"], "12_IRT_Cmdstan.R"), ("13", ["x29_ChangePoint"], "13_changePoint_Cmdstan.R"), ("14", ["x30_SSpace"], "14_stateSpace_Cmdstan.R")]
+def load_extras(no):
+    # tools/dkiso2_extras/NN.R の「#@ after X.Y」ごとに，テキストの出力と図を出すコードを持つ
+    p = ROOT / "tools/dkiso2_extras" / f"{no}.R"
+    ex = {}
+    if p.exists():
+        cur = None
+        for l in p.read_text(encoding="utf-8").split("\n"):
+            m = re.match(r"^#@ after (\S+)", l)
+            if m:
+                cur = m.group(1); ex[cur] = []
+            elif cur:
+                ex[cur].append(l)
+    return {k: "\n".join(v).strip("\n") for k, v in ex.items()}
+
+
 for no, texs, fname in CHAP:
     titles, blocks, stans = [], [], []
+    extras = load_extras(no)
     for t in texs:
         s = (T / f"{t}.tex").read_text(encoding="utf-8")
         m = re.search(r"\\chapter\{([^}]*)\}", s)
@@ -68,5 +84,7 @@ for no, texs, fname in CHAP:
                 lines.append("## " + l.strip() + "  (テキストで省略している部分)" if ELLIPSIS_RE.match(l) else l)
             if re.search(r"^\s*rm\(list = ls\(\)\)", body, re.M) and uses_stan:
                 lines.append('source("00_Appendix2_functions.R")  ## サイトで追記: 上の rm(list = ls()) で補助関数も消えるので読み直す')
+        if num in extras:
+            lines += ["", "## ---- テキストの出力と図(サイトで追記) ----", extras[num]]
     (OUT / fname).write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
     print(f"{no} {fname}: R {len(blocks)}本(Stan {len(stans)}本は載せない)")

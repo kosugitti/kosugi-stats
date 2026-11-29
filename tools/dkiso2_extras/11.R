@@ -1,0 +1,68 @@
+#@ after 13.4
+## 図13.1 Tigersの選手年俸(対数)の分布(赤い線は密度のカーブ)
+dat.tmp %>%
+  ggplot(aes(x = salary.log)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 15) +
+  geom_density(color = "red")
+
+## 図13.2 Tigersの選手を年俸で階層的クラスタリング(ウォード法による)
+## 樹形図は R の標準の plot で描き，2つのクラスターを枠で囲んだ
+hc <- dat.tmp$salary.log %>%
+  dist() %>%
+  hclust(method = "ward.D2")
+plot(hc, labels = FALSE, hang = -1)
+rect.hclust(hc, k = 2, border = c("red", "cyan3"))
+
+## MCMCの結果13.1 混合正規モデルの推定結果(平均と標準偏差だけを表示)
+mcmc <- fit %>% MCMCtoDF()
+mcmc %>%
+  filter(str_detect(name, "^mu|^sigma")) %>%
+  MCMCsummary()
+
+## 図13.5 選手のクラスタリング
+## 年俸の高い方の分布(2番目)に入る確率 prob_class[l,2] の EAP が0.5を超えた選手を「超一流」とした
+cls <- mcmc %>%
+  filter(str_detect(name, "^prob_class\\[\\d+,2\\]")) %>%
+  group_by(name) %>%
+  summarise(p2 = mean(value)) %>%
+  mutate(ID = str_extract(name, "\\d+") %>% as.numeric()) %>%
+  mutate(Class = if_else(p2 > 0.5, "超一流", "一般"))
+dat.tmp %>%
+  left_join(cls, by = "ID") %>%
+  ggplot(aes(x = exp(salary.log), fill = Class)) +
+  geom_histogram(bins = 70)
+
+#@ after 13.6
+## 図13.6 投手のセーブ数
+dat.tmp %>%
+  ggplot(aes(x = Save)) +
+  geom_histogram(bins = 30)
+
+## 図13.7 さまざまなポアソン分布(lambda は1.5，3，4.5，10.5)
+expand_grid(lambda = c(1.5, 3, 4.5, 10.5), Seed = 0:20) %>%
+  mutate(Probability = dpois(Seed, lambda)) %>%
+  ggplot(aes(x = Seed, y = Probability, color = as.factor(lambda))) +
+  geom_line() +
+  geom_point(color = "black") +
+  theme(legend.position = "none")
+
+## MCMCの結果13.2 ゼロ過剰ポアソン分布の推定結果
+est <- fit %>%
+  MCMCtoDF() %>%
+  MCMCsummary()
+est
+
+## 図13.9 ゼロ過剰ポアソン分布による当てはめ。上がロウデータ，下が事後予測分布
+## EAP 推定値の theta と lambda を使い，投手の人数ぶんの予測データを作った
+theta <- est %>% filter(name == "theta") %>% pull(EAP) %>% as.numeric()
+lambda <- est %>% filter(name == "lambda") %>% pull(EAP) %>% as.numeric()
+set.seed(12345)
+L <- NROW(dat.tmp)
+pred <- tibble(Save = rbinom(L, 1, theta) * rpois(L, lambda))
+bind_rows(
+  dat.tmp %>% mutate(type = "1.データ"),
+  pred %>% mutate(type = "2.事後予測")
+) %>%
+  ggplot(aes(x = Save)) +
+  geom_histogram(binwidth = 1) +
+  facet_wrap(~type, ncol = 1, scales = "free")

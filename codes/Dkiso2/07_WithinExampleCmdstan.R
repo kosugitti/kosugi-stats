@@ -30,6 +30,20 @@ X <- mvrnorm(N,mu,SIG)
 # Stanに与えるデータセット
 dataSet <- list(N=N, X=X)
 
+## ---- テキストの出力と図(サイトで追記) ----
+## MCMCの結果9.1 対応ある二群の仮想データを推定した結果
+## テキストのコード9.1(対応ある二群のデータ生成モデル)を paired.stan という名前で保存しておく
+## 乱数で作ったデータなので，数値はテキストと少しずれる
+model <- cmdstanr::cmdstan_model("paired.stan")
+fit <- model$sample(
+  data = dataSet,
+  chains = 4,
+  parallel_chains = 4
+)
+fit %>%
+  MCMCtoDF() %>%
+  MCMCsummary()
+
 # コード9.4 対応ある二群の仮想データ・整然版 ----------------------------------
 
 ## ...  (テキストで省略している部分)
@@ -40,6 +54,12 @@ tidy_data <- X %>%
   rowid_to_column("ID") %>%
   pivot_longer(-ID) %>%
   mutate(cond = if_else(name == "pre", 1, 2))
+
+## ---- テキストの出力と図(サイトで追記) ----
+## Rの出力9.1 対応ある二群の仮想データ・整然版(pivot_longer まで進めた段階＝cond 列を作る前)
+## MASS パッケージの select と名前がぶつかるので dplyr::select と書く
+tidy_data %>%
+  dplyr::select(ID, name, value)
 
 # コード9.6 整然データ対応版 ------------------------------------------
 
