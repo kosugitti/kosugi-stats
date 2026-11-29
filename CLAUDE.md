@@ -80,6 +80,7 @@ codes/ の該当ディレクトリにファイルを置き、codes.qmd（また�
 - 正本はこのリポジトリの `codes/Dkiso2/`。**テキスト(psychometrics_syllabus の course_materials2/tex)の掲載コードに合わせる**(番号はテキストのコード番号をコメントに書く)
 - 各回のコードは冒頭で `source("00_Appendix2_functions.R")`(rstan 版は `_rstan.R`)を読み，Stan ファイルもプロジェクトフォルダ直下から読む。学生は関数集をフォルダに置き Stan ファイルを書けば R コードがそのまま走る
 - 関数集を直したら，classroom-autograder の `assets/Dkiso2/` にもコピーして deploy する(採点器が学生コードの前に読み込む)
+- **課題の配布コードも置く(2026-11-29 先生)**＝`codes/Dkiso2/kadai/chNN_kadai.R`(正本は `01_教育/2026_データ解析応用2/第N回スライド/chNN_kadai.R` の写し)。`applied.qmd` の「各回のコード」の表の「課題の配布コード」列にリンクを足して render・push。第7〜10回は掲載済み
 
 ---
 
