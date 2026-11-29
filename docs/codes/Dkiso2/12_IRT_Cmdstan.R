@@ -1,182 +1,51 @@
 # 心理学データ解析応用/伴走サイトコード -----------------------------------------------------
 #  Programmed by kosugitti
 #  Licence ; Creative Commons BY-SA license (CC BY-SA) version 4.0
-## Lesson 12. IRT models Cmdstan version.
+## テキスト「確率的プログラミング；項目反応理論」の掲載コード(コード番号はテキストと同じ)
+## Stanのコードはテキストを見ながら自分で書き，このファイルと同じフォルダに保存する
+## 補助関数集 00_Appendix2_functions.R(「事前準備」からダウンロード)も同じフォルダに置いておく
 
 # 準備 ----------------------------------------------------------------------
 
 rm(list = ls())
 library(tidyverse)
 library(cmdstanr)
-library(bayesplot)
-## 補助関数(map_estimation・MCMCtoDF・MCMCsummary)を読み込む
-## 関数集はサイトの「データ解析応用」ページの「事前準備」からダウンロードし，
-## このコードと同じプロジェクトフォルダに置いておく。Stanファイルも同じフォルダに置く
 source("00_Appendix2_functions.R")
 
 
-
-# データの読み込み ----------------------------------------------------------------
+# コード14.4 IRTのコード ------------------------------------------
 
 dat <- read_csv("IRTsample.csv")
-# 配布データは500名ぶん。被験者母数が増えすぎるので先頭200名だけ使う
-dat <- head(dat, 200)
-
-# Plotting functions ------------------------------------------------------
-
-oneParameters <- function(x, b) {
-  1 / (1 + exp(-1.7 * (x - b)))
-}
-
-
-twoParameters <- function(x, a, b) {
-  1 / (1 + exp(-1.7 * a * (x - b)))
-}
-
-threeParameters <- function(x, a = 1, b = 0, c = 0) {
-  c + (1 - c) / (1 + exp(-1.7 * a * (x - b)))
-}
-
-
-# 理論的プロット -----------------------------------------------------------------
-
-p <- ggplot(data.frame(x = c(-4, 4)), aes(x = x)) +
-  xlab("theta")
-g1 <- p +
-  stat_function(fun = oneParameters, args = list(b = 1), color = palette()[2]) +
-  stat_function(fun = oneParameters, args = list(b = -1), color = palette()[3]) +
-  stat_function(fun = oneParameters, args = list(b = 2), color = palette()[4]) + ylab("pass") +
-  ggtitle("1PL model.困難度母数はそれぞれ1，-1，2")
-g2 <- p + stat_function(fun = twoParameters, args = list(a = 1, b = 1), color = palette()[2]) +
-  stat_function(fun = twoParameters, args = list(a = 0.8, b = -1), color = palette()[3]) +
-  stat_function(fun = twoParameters, args = list(a = 2, b = 2), color = palette()[4]) + ylab("pass") +
-  ggtitle("2PL model.識別力母数はそれぞれ1，0.8，1.2")
-g3 <- p + stat_function(fun = threeParameters, args = list(a = 1, b = 1, c = 0), color = palette()[2]) +
-  stat_function(fun = threeParameters, args = list(a = 0.8, b = -1, c = 0.2), color = palette()[3]) +
-  stat_function(fun = threeParameters, args = list(a = 1.2, b = 2, c = 0.3), color = palette()[4]) + ylab("pass") +
-  ggtitle("3PL model.当て推量母数はそれぞれ0,0.2,0.3")
-
-plot(g1)
-plot(g2)
-plot(g3)
-
-
-# Stanによる推定 ---------------------------------------------------------------
-
 model_1pl <- cmdstan_model("oneParameter.stan")
 model_2pl <- cmdstan_model("twoParameters.stan")
 model_3pl <- cmdstan_model("threeParameters.stan")
 
-model_1pl$check_syntax()
-model_2pl$check_syntax()
-model_3pl$check_syntax()
-
-
 dataSet <- list(N = NROW(dat), M = NCOL(dat), resp = as.matrix(dat))
-fit1 <- model_1pl$sample(data = dataSet, chains = 4, parallel_chains = 4, iter_warmup = 1000, iter_sampling = 5000)
-fit2 <- model_2pl$sample(data = dataSet, chains = 4, parallel_chains = 4, iter_warmup = 1000, iter_sampling = 5000)
-fit3 <- model_3pl$sample(data = dataSet, chains = 4, parallel_chains = 4, iter_warmup = 1000, iter_sampling = 5000)
+fit1 <- model_1pl$sample(data = dataSet, chains = 4, parallel_chains = 4)
+fit2 <- model_2pl$sample(data = dataSet, chains = 4, parallel_chains = 4)
+fit3 <- model_3pl$sample(data = dataSet, chains = 4, parallel_chains = 4)
 
-fit1 %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
-fit2 %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
-fit3 %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
+# コード14.6 tidyデータにしてわざと欠測値を与える -----------------------------
 
-
-tbl1 <-
-  fit1 %>%
-  MCMCtoDF() %>%
-  MCMCsummary() %>%
-  dplyr::select(name, EAP) %>%
-  dplyr::filter(str_detect(name, pattern = "[a-b]\\[\\d+\\]")) %>%
-  dplyr::filter(!str_detect(name, pattern = "theta")) %>%
-  dplyr::mutate(Parameters = str_extract(name, pattern = "[ab]")) %>%
-  dplyr::mutate(Qid = str_extract(name, "\\d+") %>% as.numeric()) %>%
-  dplyr::select(-name) %>%
-  tidyr::pivot_wider(id_cols = Qid, names_from = Parameters, values_from = EAP) %>%
-  dplyr::rename(one_b = b)
-
-tbl2 <-
-  fit2 %>%
-  MCMCtoDF() %>%
-  MCMCsummary() %>%
-  dplyr::select(name, EAP) %>%
-  dplyr::filter(str_detect(name, pattern = "[a-b]\\[\\d+\\]")) %>%
-  dplyr::filter(!str_detect(name, pattern = "theta")) %>%
-  dplyr::mutate(Parameters = str_extract(name, pattern = "[ab]")) %>%
-  dplyr::mutate(Qid = str_extract(name, "\\d+") %>% as.numeric()) %>%
-  dplyr::select(-name) %>%
-  tidyr::pivot_wider(id_cols = Qid, names_from = Parameters, values_from = EAP) %>%
-  dplyr::rename(two_b = b, two_a = a)
-
-tbl3 <-
-  fit3 %>%
-  MCMCtoDF() %>%
-  MCMCsummary() %>%
-  dplyr::select(name, EAP) %>%
-  dplyr::filter(str_detect(name, pattern = "[a-c]\\[\\d+\\]")) %>%
-  dplyr::filter(!str_detect(name, pattern = "theta")) %>%
-  dplyr::mutate(Parameters = str_extract(name, pattern = "[abc]")) %>%
-  dplyr::mutate(Qid = str_extract(name, "\\d+") %>% as.numeric()) %>%
-  dplyr::select(-name) %>%
-  tidyr::pivot_wider(id_cols = Qid, names_from = Parameters, values_from = EAP) %>%
-  dplyr::rename(three_a = a, three_b = b, three_c = c)
-
-tbl1 %>%
-  dplyr::left_join(tbl2, by = "Qid") %>%
-  dplyr::left_join(tbl3, by = "Qid") %>%
-  dplyr::arrange(Qid) %>%
-  print()
-
-# 推定値プロット -----------------------------------------------------------------
-
-g1 <- p <- ggplot(data.frame(x = c(-4, 4)), aes(x = x)) +
-  xlab("theta") +
-  ggtitle("1PL model")
-for (i in 1:10) {
-  g1 <- g1 +
-    stat_function(fun = oneParameters, args = list(b = tbl1$one_b[i]), color = palette()[i])
-}
-plot(g1)
-
-g2 <- p <- ggplot(data.frame(x = c(-4, 4)), aes(x = x)) +
-  xlab("theta") +
-  ggtitle("2PL model")
-for (i in 1:10) {
-  g2 <- g2 +
-    stat_function(fun = twoParameters, args = list(a = tbl2$two_a[i], b = tbl2$two_b[i]), color = palette()[i])
-}
-plot(g2)
-
-g3 <- p <- ggplot(data.frame(x = c(-4, 4)), aes(x = x)) +
-  xlab("theta") +
-  ggtitle("3PL model")
-for (i in 1:10) {
-  g3 <- g3 +
-    stat_function(fun = threeParameters, args = list(a = tbl3$three_a[i], b = tbl3$three_b[i], c = tbl3$three_c[i]), color = palette()[i])
-}
-plot(g3)
-
-# Tidy Data ---------------------------------------------------------------
+# 配布データは500名ぶんある。そのまま推定すると被験者母数が500個になり
+# 時間がかかるので，ここでは先頭200名だけを使う
+dat <- head(dat, 200)
 
 dat.tmp <- dat %>%
-  tibble::rowid_to_column("Pid") %>%
-  tidyr::pivot_longer(-Pid) %>%
-  dplyr::mutate(Qid = str_extract(name, pattern = "\\d+") %>% as.numeric()) %>%
-  dplyr::select(Pid, Qid, value)
+  rowid_to_column("Pid") %>%
+  pivot_longer(-Pid) %>%
+  mutate(Qid = str_extract(name, pattern = "\\d+") %>% as.numeric()) %>%
+  dplyr::select(Pid,Qid,value)
 
 # わざと欠測値を与える
 dat.tmp$value[1] <- NA
 dat.tmp$value[11:13] <- NA
-# 確認
-dat.tmp %>% head(20)
 
+# コード14.7 データセットを作って推定する -----------------------------------
+
+# 欠測値を消したデータセットにする
 dat.tmp <- na.omit(dat.tmp)
+
 dataSet <- list(
   L = NROW(dat.tmp), N = max(dat.tmp$Pid), M = max(dat.tmp$Qid),
   Pid = dat.tmp$Pid, Qid = dat.tmp$Qid,
@@ -184,14 +53,8 @@ dataSet <- list(
 )
 
 model_2pl_ver2 <- cmdstan_model("twoParameters2.stan")
-model_2pl_ver2$check_syntax()
 fit2.2 <- model_2pl_ver2$sample(
   data = dataSet,
   chains = 4,
   parallel_chains = 4
 )
-
-fit2.2 %>%
-  MCMCtoDF() %>%
-  dplyr::filter(str_detect(name, c("theta\\[1\\]|theta\\[2\\]|theta\\[3\\]"))) %>%
-  MCMCsummary()

@@ -1,43 +1,25 @@
 # 心理学データ解析応用/伴走サイトコード -----------------------------------------------------
 #  Programmed by kosugitti
 #  Licence ; Creative Commons BY-SA license (CC BY-SA) version 4.0
-## Lesson 6. Alternatives for ANOVA. Cmdstan Version
+## テキスト「モデリングの目から見た検定3；多群の平均値差モデル」の掲載コード(コード番号はテキストと同じ)
+## Stanのコードはテキストを見ながら自分で書き，このファイルと同じフォルダに保存する
+## 補助関数集 00_Appendix2_functions.R(「事前準備」からダウンロード)も同じフォルダに置いておく
 
 # 準備 ----------------------------------------------------------------------
 
 rm(list = ls())
 library(tidyverse)
 library(cmdstanr)
-library(bayesplot)
-## 補助関数(map_estimation・MCMCtoDF・MCMCsummary)を読み込む
-## 関数集はサイトの「データ解析応用」ページの「事前準備」からダウンロードし，
-## このコードと同じプロジェクトフォルダに置いておく。Stanファイルも同じフォルダに置く
 source("00_Appendix2_functions.R")
 
 
+# コード8.6 三群の平均値の比較 -----------------------------------------
 
-
-# サンプルデータ -----------------------------------------------------------------
-
-
-model <- cmdstanr::cmdstan_model("BetweenAnova.stan")
-model$check_syntax()
-Example <- matrix(c(6, 6, 5, 5, 7, 4, 7, 6, 4, 3, 4, 6), ncol = 4, byrow = T)
+Example <- matrix(c(6, 6, 5, 5, 7, 4, 7, 6, 4, 3, 4, 6),
+                  ncol = 4, byrow = T)
 dataSet <- list(Lv = 3, N = 4, X = Example)
 
-fit <- model$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4,
-  iter_warmup = 1000,
-  iter_sampling = 5000
-)
-
-fit %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
-
-# リバース・リバースエンジニアリング -------------------------------------------------------
+# コード8.8 リバースエンジニアリング --------------------------------------
 
 N <- 100
 Lv <- 5
@@ -54,54 +36,5 @@ dat <- data.frame(
   value = X
 )
 
-model <- cmdstanr::cmdstan_model("BetweenAnova2.stan")
-model$check_syntax()
+modelC <- cmdstanr::cmdstan_model("BetweenAnova2.stan")
 dataSet <- list(Lv = Lv, L = NROW(dat), idx = dat$Idx, X = dat$value)
-fit <- model$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4,
-  iter_warmup = 1000,
-  iter_sampling = 5000
-)
-
-fit %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
-
-
-# 発展課題 --------------------------------------------------------------------
-
-## 自分のデータを使って，多群の平均値差を推定するモデルを適用してみてください。
-## 提出に際しては，Stanモデル，Rコード，使用したデータを添付してください。
-
-## 以下にあるのは，そのようなデータを持っていない人のための，サンプルデータの提供および加工コードです。
-## このデータは2020年度の野球選手のデータです。12の球団がありますので，12球団それぞれに属する選手の体重の平均を推定してください。
-## なおチームの変数と番号は次のような対応です。
-### 1: Carp
-### 2: DeNA
-### 3: Dragons
-### 4: Eagles
-### 5: Fighters
-### 6: GUabts
-### 7: Lions
-### 8: Lotte
-### 9: Orix
-### 10:Softbank
-### 11:Swallows
-### 12:Tigers
-
-## 検定したい変数はweight，インデックス変数はteam2にあります。
-
-## 以下がサンプルのデータセットです。オブジェクトbaseballからStanで用いるデータセットを作り，推定するコードを書いてください。
-baseball <- read_csv("BaseballDecade.csv") %>%
-  ## 2020年度のデータを取り出す
-  dplyr::filter(Year == "2020年度") %>%
-  ## 変数の選択
-  dplyr::select(team, weight) %>%
-  ## チーム変数を要因型に
-  dplyr::mutate(team = as.factor(team)) %>%
-  ## チーム変数の名前を数字に置き換え
-  dplyr::mutate(team2 = as.numeric(team)) %>%
-  ## 欠測値の削除
-  na.omit()

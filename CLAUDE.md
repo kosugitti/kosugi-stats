@@ -78,6 +78,7 @@ codes/ の該当ディレクトリにファイルを置き、codes.qmd（また�
 ### 応用(Dkiso2)の各回のコードの約束(2026-10-12)
 
 - 正本はこのリポジトリの `codes/Dkiso2/`。**テキスト(psychometrics_syllabus の course_materials2/tex)の掲載コードに合わせる**(番号はテキストのコード番号をコメントに書く)
+- **2026-11-29 先生の方針**: 各回のファイル(`NN_*.R`)はテキストの R の掲載コード(`code:` ラベル)だけを番号順に並べたもので，テキストと一対一。**手で書かず `python3 tools/make_dkiso2_codes.py` で作り直す**(テキストを直したら回す)。Stan のコードは載せない(学生が書く)。課題のコードは載せない(課題の配布コードは `kadai/chNN_kadai.R` に別に置く・これも R だけで Stan は学生)。**rstan 版はやめた**(表から外し各回の `*_Rstan.R` は削除。事前準備の rstan 用の関数集・環境構築のページは残してある)
 - 各回のコードは冒頭で `source("00_Appendix2_functions.R")`(rstan 版は `_rstan.R`)を読み，Stan ファイルもプロジェクトフォルダ直下から読む。学生は関数集をフォルダに置き Stan ファイルを書けば R コードがそのまま走る
 - 関数集を直したら，classroom-autograder の `assets/Dkiso2/` にもコピーして deploy する(採点器が学生コードの前に読み込む)
 - **課題の配布コードも置く(2026-11-29 先生)**＝`codes/Dkiso2/kadai/chNN_kadai.R`(正本は `01_教育/2026_データ解析応用2/第N回スライド/chNN_kadai.R` の写し)。`applied.qmd` の「各回のコード」の表の「課題の配布コード」列にリンクを足して render・push。第7〜10回は掲載済み

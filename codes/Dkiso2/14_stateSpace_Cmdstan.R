@@ -1,40 +1,25 @@
 # 心理学データ解析応用/伴走サイトコード -----------------------------------------------------
 #  Programmed by kosugitti
 #  Licence ; Creative Commons BY-SA license (CC BY-SA) version 4.0
-## Lesson 14. State Space Model Cmdstan version.
-## テキスト第16講「確率的プログラミング；状態空間モデル」のコード(番号はテキストのコード番号)
+## テキスト「確率的プログラミング；状態空間モデル」の掲載コード(コード番号はテキストと同じ)
+## Stanのコードはテキストを見ながら自分で書き，このファイルと同じフォルダに保存する
+## 補助関数集 00_Appendix2_functions.R(「事前準備」からダウンロード)も同じフォルダに置いておく
 
 # 準備 ----------------------------------------------------------------------
 
 rm(list = ls())
 library(tidyverse)
 library(cmdstanr)
-library(bayesplot)
-## 補助関数(map_estimation・MCMCtoDF・MCMCsummary)を読み込む
-## 関数集はサイトの「データ解析応用」ページの「事前準備」からダウンロードし，
-## このコードと同じプロジェクトフォルダに置いておく。Stanファイルも同じフォルダに置く
 source("00_Appendix2_functions.R")
 
 
-# データ読み込み -----------------------------------------------------------------
-
-dat <- read_csv("Weight.csv")
-
-## 素描
-g <- dat %>%
-  dplyr::filter(date > "2020/01/01") %>%
-  ggplot(aes(x = date, y = weight)) +
-  geom_point()
-g
-
-# 状態空間モデル -----------------------------------------------------------------
+# コード16.2 状態空間モデルのコード --------------------------------------
 
 dat1 <- dat %>%
   filter(date > "2020/01/01") %>%
   mutate(date = as.Date(date))
 
-model <- cmdstanr::cmdstan_model("StateSpace.stan")
-model$check_syntax()
+model <- cmdstan_model("StateSpace.stan")
 dataSet <- list(L = NROW(dat1), W = dat1$weight)
 fit1 <- model$sample(
   data = dataSet,
@@ -42,7 +27,6 @@ fit1 <- model$sample(
   parallel_chains = 4
 )
 
-## MCMCサンプルを変数ごとに要約する(テキストのコード16.2と同じ形)
 fit1.df <- fit1$draws() %>%
   posterior::as_draws_df() %>%
   as_tibble() %>%
@@ -61,82 +45,58 @@ fit1.df <- fit1$draws() %>%
     U95 = quantile(value, probs = 0.975)
   )
 
-
 Est1 <- fit1.df %>%
   dplyr::filter(str_detect(Varname, "mu")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>% 
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
   as.numeric()) %>%
-  dplyr::arrange(ID)
+  arrange(ID)
 
 g <- dat1 %>%
-  tibble::rowid_to_column("ID") %>%
-  dplyr::left_join(Est1, by = "ID") %>%
+  rowid_to_column("ID") %>%
+  left_join(Est1, by = "ID") %>%
   ggplot(aes(x = ID, y = weight, ymin = L95, ymax = U95)) +
   geom_point() +
   geom_point(aes(x = ID, y = MAP), color = palette()[2]) +
   geom_ribbon(fill = palette()[3], alpha = 0.2)
 plot(g)
 
-
-# 日付は連続か？ -----------------------------------------------------------------
+# コード16.3 日付は連続かな? -----------------------------------------
 
 dat1 %>%
-  dplyr::mutate(lag = lag(date)) %>%
-  dplyr::mutate(date = as.Date(date), lag = as.Date(lag)) %>%
-  dplyr::mutate(FLG = date - lag) %>%
+  mutate(lag = lag(date)) %>%
+  mutate(date = as.Date(date), lag = as.Date(lag)) %>%
+  mutate(FLG = date - lag) %>%
   dplyr::filter(FLG > 1)
 
-fullDays <- 
+# コード16.4 連続したデータを作り欠測値に仮の値を代入する ---------------------------
+
+fullDays <-
   data.frame(date = as.Date("2020/01/01"):as.Date("2021/12/01")) %>%
   mutate(date = as.Date(date, origin = "1970-01-01")) %>%
   left_join(dat1, by = "date") %>%
   tidyr::replace_na(list(weight = 999, bodyFat = 999))
 
-model <- cmdstanr::cmdstan_model("StateSpace2.stan")
-model$check_syntax()
-dataSet <- list(L = NROW(fullDays), W = fullDays$weight, 
+# コード16.6 Stanに与えるデータセット -----------------------------------
+
+dataSet <- list(L = NROW(fullDays), W = fullDays$weight,
                 Nmiss = sum(fullDays$weight == 999))
-fit2 <- model$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4,
-  iter_warmup = 1000,
-  iter_sampling = 5000
-)
 
-## MCMCサンプルを変数ごとに要約する(テキストのコード16.2と同じ形)
-fit2.df <- fit2$draws() %>%
-  posterior::as_draws_df() %>%
-  as_tibble() %>%
-  select(-.chain, -.iteration, -.draw) %>%
-  rowid_to_column("iter") %>%
-  pivot_longer(-iter, names_to = "Varname") %>%
-  group_by(Varname) %>%
-  summarise(
-    EAP = mean(value),
-    MED = median(value),
-    MAP = map_estimation(value),
-    SD = sd(value),
-    L95 = quantile(value, probs = 0.025),
-    L50 = quantile(value, probs = 0.25),
-    U50 = quantile(value, probs = 0.75),
-    U95 = quantile(value, probs = 0.975)
-  )
-
+# コード16.7 プロット用にデータを整形する関数とプロットのコード ------------------------
 
 Est2 <- fit2.df %>%
   dplyr::filter(str_detect(Varname, "mu")) %>%
   dplyr::filter(!str_detect(Varname, "muZero")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>% 
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
   as.numeric()) %>%
-  dplyr::arrange(ID) %>%
-  dplyr::select(ID, MAP, U95, L95)
+  arrange(ID) %>%
+  select(ID, MAP, U95, L95)
+
 Est2miss <- fit2.df %>%
   dplyr::filter(str_detect(Varname, "Miss_W")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>% 
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
   as.numeric()) %>%
-  dplyr::arrange(ID) %>%
-  dplyr::select(ID, MAP, U95, L95)
+  arrange(ID) %>%
+  select(ID, MAP, U95, L95)
 
 ### plot用の関数を準備
 plotFunction <- function(fullDays, Est, MissEst) {
@@ -165,145 +125,41 @@ plotFunction <- function(fullDays, Est, MissEst) {
 }
 
 plot.tmp <- plotFunction(fullDays, Est2, Est2miss)
-## プロット
 g <- ggplot(data = plot.tmp) +
   geom_point(aes(x = date, y = weight2)) +
-  geom_errorbar(aes(x = date, y = weight2, ymin = weight2L, ymax = weight2U, color = palette()[2])) +
+  geom_errorbar(aes(x = date, y = weight2, ymin = weight2L,
+                    ymax = weight2U, color = palette()[2])) +
   geom_point(aes(x = date, y = MAP, color = palette()[3])) +
-  geom_errorbar(aes(x = date, y = MAP, ymin = L95, ymax = U95, color = palette()[4])) +
-  scale_x_date(date_breaks = "1 month", limits = as.Date(c("2020-01-01", "2020-05-01"))) +
-  theme(legend.position = "none")
-g
-
-
-# 未来も欠損じゃない？ --------------------------------------------------------------
-
-dat1 %>%
-  dplyr::mutate(lag = lag(date)) %>%
-  dplyr::mutate(date = as.Date(date), lag = as.Date(lag)) %>%
-  dplyr::mutate(FLG = date - lag) %>%
-  dplyr::filter(FLG > 1)
-
-fullDays <- data.frame(date = as.Date("2020/01/01"):as.Date("2021/12/31")) %>%
-  dplyr::mutate(date = as.Date(date, origin = "1970-01-01")) %>%
-  dplyr::left_join(dat1, by = "date") %>%
-  tidyr::replace_na(list(weight = 999))
-
-dataSet <- list(L = NROW(fullDays), W = fullDays$weight, 
-                Nmiss = sum(fullDays$weight == 999))
-fit3 <- model$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4,
-  iter_warmup = 1000,
-  iter_sampling = 5000
-)
-
-## MCMCサンプルを変数ごとに要約する(テキストのコード16.2と同じ形)
-fit3.df <- fit3$draws() %>%
-  posterior::as_draws_df() %>%
-  as_tibble() %>%
-  select(-.chain, -.iteration, -.draw) %>%
-  rowid_to_column("iter") %>%
-  pivot_longer(-iter, names_to = "Varname") %>%
-  group_by(Varname) %>%
-  summarise(
-    EAP = mean(value),
-    MED = median(value),
-    MAP = map_estimation(value),
-    SD = sd(value),
-    L95 = quantile(value, probs = 0.025),
-    L50 = quantile(value, probs = 0.25),
-    U50 = quantile(value, probs = 0.75),
-    U95 = quantile(value, probs = 0.975)
-  )
-
-
-
-Est3 <- fit3.df %>%
-  dplyr::filter(str_detect(Varname, "mu")) %>%
-  dplyr::filter(!str_detect(Varname, "muZero")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>% 
-  as.numeric()) %>%
-  dplyr::arrange(ID) %>%
-  dplyr::select(ID, MAP, U95, L95)
-Est3miss <- fit3.df %>%
-  dplyr::filter(str_detect(Varname, "Miss_W")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>% 
-  as.numeric()) %>%
-  dplyr::arrange(ID) %>%
-  dplyr::select(ID, MAP, U95, L95)
-
-
-plot.tmp <- plotFunction(fullDays, Est3, Est3miss)
-## 予想される2021年末の体重(テキストのコード16.8)
-plot.tmp %>% tail()
-
-g <- ggplot(data = plot.tmp) +
-  geom_point(aes(x = date, y = weight2)) +
-  geom_errorbar(aes(x = date, y = weight2, ymin = weight2L, ymax = weight2U, color = palette()[2])) +
-  geom_point(aes(x = date, y = MAP, color = palette()[3])) +
-  geom_errorbar(aes(x = date, y = MAP, ymin = L95, ymax = U95, color = palette()[4])) +
-  scale_x_date(date_breaks = "1 month", limits = as.Date(c("2021-05-01", "2021-12-31"))) +
-  theme(legend.position = "none")
-plot(g)
-
-# 二階差分 --------------------------------------------------------------------
-
-model <- cmdstanr::cmdstan_model("StateSpace3.stan")
-model$check_syntax()
-fit4 <- model$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4,
-  iter_sampling = 5000
-)
-
-## MCMCサンプルを変数ごとに要約する(テキストのコード16.2と同じ形)
-fit4.df <- fit4$draws() %>%
-  posterior::as_draws_df() %>%
-  as_tibble() %>%
-  select(-.chain, -.iteration, -.draw) %>%
-  rowid_to_column("iter") %>%
-  pivot_longer(-iter, names_to = "Varname") %>%
-  group_by(Varname) %>%
-  summarise(
-    EAP = mean(value),
-    MED = median(value),
-    MAP = map_estimation(value),
-    SD = sd(value),
-    L95 = quantile(value, probs = 0.025),
-    L50 = quantile(value, probs = 0.25),
-    U50 = quantile(value, probs = 0.75),
-    U95 = quantile(value, probs = 0.975)
-  )
-
-
-Est4 <- fit4.df %>%
-  dplyr::filter(str_detect(Varname, "mu")) %>%
-  dplyr::filter(!str_detect(Varname, "muZero")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>% 
-  as.numeric()) %>%
-  dplyr::arrange(ID) %>%
-  dplyr::select(ID, MAP, U95, L95)
-Est4miss <- fit4.df %>%
-  dplyr::filter(str_detect(Varname, "Miss_W")) %>%
-  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>% 
-  as.numeric()) %>%
-  dplyr::arrange(ID) %>%
-  dplyr::select(ID, MAP, U95, L95)
-
-
-plot.tmp <- plotFunction(fullDays, Est4, Est4miss)
-## 2階差分トレンドで予想される2021年末の体重(テキストのコード16.10)
-plot.tmp %>% tail()
-
-g <- ggplot(data = plot.tmp) +
-  geom_point(aes(x = date, y = weight2)) +
-  geom_errorbar(aes(x = date, y = weight2, ymin = weight2L, ymax = weight2U, color = palette()[2])) +
-  geom_point(aes(x = date, y = MAP, color = palette()[3])) +
-  geom_errorbar(aes(x = date, y = MAP, ymin = L95, ymax = U95, color = palette()[4])) +
-  scale_x_date(date_breaks = "1 month", limits = as.Date(c("2021-05-01", "2021-12-31"))) +
+  geom_errorbar(aes(x = date, y = MAP, ymin = L95,
+                    ymax = U95, color = palette()[4])) +
+  scale_x_date(date_breaks = "1 month",
+                limits = as.Date(c("2020-01-01", "2020-05-01"))) +
   theme(legend.position = "none")
 
-plot(g)
+# コード16.8 予想される2021年末の体重(一部略) ------------------------------
+
+> plot.tmp %>% tail
+# A tibble: 6 × 11
+# Rowwise:
+   ID date       weight bodyFat   MAP   U95   L95   FLG weight2
+  <dbl> <date>    <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>
+  738 2021-12-26    999      NA  82.2  83.8  80.5     2    82.1
+  739 2021-12-27    999      NA  82.3  83.9  80.4     2    82.1
+  740 2021-12-28    999      NA  82.2  83.9  80.4     2    82.2
+  741 2021-12-29    999      NA  82.2  84.0  80.4     2    82.0
+  742 2021-12-30    999      NA  82.3  84.0  80.3     2    82.3
+  743 2021-12-31    999      NA  82.3  84.0  80.3     2    82.2
+
+# コード16.10 2階差分トレンドで予想される2021年末の体重(一部略) --------------------
+
+> plot.tmp %>% tail()
+# A tibble: 6 × 11
+# Rowwise:
+   ID date       weight bodyFat   MAP   U95   L95   FLG weight2
+<dbl> <date>    <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>
+  738 2021-12-26    999      NA  83.9  85.6  81.5     2    83.6
+  739 2021-12-27    999      NA  83.9  85.8  81.5     2    83.8
+  740 2021-12-28    999      NA  84.0  85.9  81.4     2    83.8
+  741 2021-12-29    999      NA  84.1  86.1  81.4     2    83.9
+  742 2021-12-30    999      NA  84.2  86.3  81.3     2    84.1
+  743 2021-12-31    999      NA  84.2  86.5  81.2     2    84.0

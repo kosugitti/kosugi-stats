@@ -1,117 +1,61 @@
 # 心理学データ解析応用/伴走サイトコード -----------------------------------------------------
 #  Programmed by kosugitti
 #  Licence ; Creative Commons BY-SA license (CC BY-SA) version 4.0
-## Lesson 4. Alternatives for t-test. Cmdstanr Version
+## テキスト「モデリングの目から見た検定1；二群の平均値の差」の掲載コード(コード番号はテキストと同じ)
+## Stanのコードはテキストを見ながら自分で書き，このファイルと同じフォルダに保存する
+## 補助関数集 00_Appendix2_functions.R(「事前準備」からダウンロード)も同じフォルダに置いておく
 
 # 準備 ----------------------------------------------------------------------
 
 rm(list = ls())
 library(tidyverse)
 library(cmdstanr)
-library(bayesplot)
-## 補助関数(map_estimation・MCMCtoDF・MCMCsummary)を読み込む
-## 関数集はサイトの「データ解析応用」ページの「事前準備」からダウンロードし，
-## このコードと同じプロジェクトフォルダに置いておく。Stanファイルも同じフォルダに置く
 source("00_Appendix2_functions.R")
 
 
-# データなど -------------------------------------------------------------------
+# コード6.3 帰無仮説検定のコード ----------------------------------------
 
 groupA <- c(30, 50, 70, 90, 60, 50, 70, 60)
 groupB <- c(20, 40, 60, 40, 40, 50, 40, 30)
-
 ## t検定
-
 t.test(groupA, groupB, var.equal = TRUE)
 
+# コード6.4 分散が異なる場合の推定モデル ------------------------------------
 
-# Modeling ----------------------------------------------------------------
-model <- cmdstanr::cmdstan_model("ttest01.stan")
-model$check_syntax()
-dataSet <- list(X1 = groupA, X2 = groupB, N1 = 8, N2 = 8)
+        ...
+parameters{
+    real mu1;
+    real mu2;
+    real<lower=0> sig1;
+    real<lower=0> sig2;
+}
 
-fit <- model$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4,
-  iter_warmup = 1000,
-  iter_sampling = 5000
-)
+model{
+    // likelihood
+    X1 ~ normal(mu1,sig1);
+    X2 ~ normal(mu2,sig2);
+    // prior
+    mu1 ~ uniform(0,100);
+    mu2 ~ uniform(0,100);
+    sig1 ~ cauchy(0,5);
+    sig2 ~ cauchy(0,5);
+}
 
-## 結果
-fit %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
-
-## 可視化
-fit$draws() %>%
-  bayesplot::mcmc_areas(
-    pars = c("mu1", "mu2"),
-    prob = 0.5, # 50% intervals
-    prob_outer = 0.95, # 99%
-    point_est = "mean"
-  )
-
-# Welchの補正 ----------------------------------------------------------------
-
-t.test(groupA, groupB, var.equal = FALSE)
-
-
-# 微妙な差のデータ ----------------------------------------------------------------
+# コード6.5 帰無仮説検定のコード ----------------------------------------
 
 groupA <- c(30, 50, 70, 90, 60, 50, 70, 60)
 groupB <- c(30, 45, 60, 40, 60, 50, 40, 30)
-
 ## t検定
-
 t.test(groupA, groupB, var.equal = FALSE)
 
-## 同じモデルでこのデータで再推定
-dataSet <- list(X1 = groupA, X2 = groupB, N1 = 8, N2 = 8)
-fit <- model$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4,
-  iter_warmup = 1000,
-  iter_sampling = 5000
-)
+# コード6.7 生成量ブロックで効果量の算出 ------------------------------------
 
-# サンプリングから計算 --------------------------------------------------------------
-
-## MCMCサンプルをデータフレームにする
-fit$draws() %>%
-  posterior::as_draws_df() %>%
-  tibble::as_tibble() %>%
-  dplyr::select(-.draw, -.chain, -.iteration) -> MCMCsample
-
-MCMCsample %>%
-  mutate(diff = mu1 - mu2) %>%
-  mutate(FLG = if_else(diff > 1, 1, 0)) %>%
-  summary()
-
-# Generated quantities ----------------------------------------------------
-
-model <- cmdstanr::cmdstan_model("ttest03.stan")
-model$check_syntax()
-groupA <- c(30, 50, 70, 90, 60, 50, 70, 60)
-groupB <- c(30, 45, 60, 40, 60, 50, 40, 30)
-
-## 生成量を計算するモデルを実行
-dataSet <- list(X1 = groupA, X2 = groupB, N1 = 8, N2 = 8)
-
-fit <- model$sample(
-  data = dataSet,
-  chains = 4,
-  parallel_chains = 4,
-  iter_warmup = 1000,
-  iter_sampling = 5000
-)
-
-fit %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
-
-
-# 課題 ----------------------------------------------------------------------
-potatoA <- c(8.4, 11.3, 8.1, 11.2, 5.8, 6.3, 7.1, 10.9, 7.1, 6.5, 5.0, 3.0, 7.2, 6.5, 6.4, 6.4, 9.3, 8.3)
-potatoB <- c(6.7, 7.2, 4.2, 11.0, 7.5, 8.9, 7.0, 8.0, 7.2, 4.2, 6.0, 9.0, 8.6, 9.0, 5.0)
+    ...
+generated quantities{
+    real diff;
+    real cohen_d1;
+    real cohen_d2;
+    diff = mu1 - mu2;
+    cohen_d1 = diff / sig1;
+    cohen_d2 = diff / sig2;
+}

@@ -1,74 +1,52 @@
 # 心理学データ解析応用/伴走サイトコード -----------------------------------------------------
 #  Programmed by kosugitti
 #  Licence ; Creative Commons BY-SA license (CC BY-SA) version 4.0
-## Lesson 9. GLM Cmdstan Version
+## テキスト「一般化線形モデル」の掲載コード(コード番号はテキストと同じ)
+## Stanのコードはテキストを見ながら自分で書き，このファイルと同じフォルダに保存する
+## 補助関数集 00_Appendix2_functions.R(「事前準備」からダウンロード)も同じフォルダに置いておく
 
 # 準備 ----------------------------------------------------------------------
 
 rm(list = ls())
 library(tidyverse)
 library(cmdstanr)
-library(bayesplot)
-## 補助関数(map_estimation・MCMCtoDF・MCMCsummary)を読み込む
-## 関数集はサイトの「データ解析応用」ページの「事前準備」からダウンロードし，
-## このコードと同じプロジェクトフォルダに置いておく。Stanファイルも同じフォルダに置く
 source("00_Appendix2_functions.R")
 
-# LM ----------------------------------------------------------------------
 
-dat <- read_csv("BaseballDecade.csv") %>%
-  filter(Year == "2020年度")
+# コード11.2 一般線形モデルを実行するコード ----------------------------------
+
+dat <- read_csv("BaseballDecade.csv") %>% filter(Year == "2020年度")
 dataSet <- list(N = NROW(dat), Y = dat$height, X = dat$weight)
-dat %>% ggplot(aes(x = weight, y = height)) +
-  geom_point() +
-  geom_smooth(formula = "y~x", method = "lm", se = FALSE)
-
-model <- cmdstan_model("LM.stan")
-model$check_syntax()
-
-fit <- model$sample(
+## cmdstanrで実行する場合
+modelC <- cmdstan_model("LM.stan")
+fit <- modelC$sample(
   data = dataSet,
   chains = 4,
   parallel_chains = 4,
   iter_warmup = 1000,
-  iter_sampling = 5000
+  iter_sampling = 2000
 )
-
-
-## 簡易表示
-fit$print(c("beta0", "beta1", "sig"))
-## MLと比較
-fitML <- lm(height ~ weight, data = dat)
-summary(fitML)
-
+## 事後予測を取り出す
 predY <- fit$draws("predY", format = "matrix")
 # 事後予測分布の描画
 bayesplot::ppc_dens_overlay(y = dataSet$Y, yrep = predY[1:10, ])
 bayesplot::ppc_intervals(
-  y = dataSet$Y,
-  yrep = predY,
-  x = dataSet$X,
-  prob = 0.5,
-  prob_outer = 0.95
+    y = dataSet$Y,
+    yrep = predY,
+    x = dataSet$X,
+    prob = 0.5,
+    prob_outer = 0.95
 )
 
-# ロジスティック回帰 ---------------------------------------------------------------
+# コード11.4 ロジスティック回帰分析を実行するRコード -----------------------------
 
 dat2 <- dat %>%
   dplyr::mutate(Pitcher = if_else(position == "投手", 0, 1)) %>%
   dplyr::filter(salary > 5000) %>%
   dplyr::select(Games, Pitcher) %>%
   na.omit()
-dat2 %>%
-  ggplot(aes(x = Games, y = Pitcher)) +
-  geom_point() +
-  geom_smooth(
-    method = "glm", se = FALSE,
-    method.args = list(family = binomial(link = "logit"))
-  )
 
-model <- cmdstanr::cmdstan_model("logistic.stan")
-model$check_syntax()
+model <- cmdstanr::cmdstan_model("cmdstan/logistic.stan")
 dataSet <- list(N = NROW(dat2), Y = dat2$Pitcher, X = dat2$Games)
 
 fit.logistic <- model$sample(
@@ -81,45 +59,3 @@ fit.logistic <- model$sample(
 
 ## 簡易表示
 fit.logistic$print(c("beta0", "beta1"))
-
-## プロットを考える
-### 関数準備
-plotFunc <- function(x, b0, b1) {
-  tmp <- b0 + b1 * x
-  ret <- 1 / (1 + exp(-tmp))
-  return(ret)
-}
-
-result <- fit.logistic %>%
-  MCMCtoDF() %>%
-  MCMCsummary()
-
-dat2 %>%
-  ggplot(aes(x = Games, y = Pitcher)) +
-  geom_point() +
-  stat_function(
-    fun = plotFunc,
-    args = list(b0 = result[1, ]$MAP, b1 = result[2, ]$MAP),
-    color = palette()[4], lwd = 1.5
-  ) +
-  stat_function(
-    fun = plotFunc,
-    args = list(b0 = result[1, ]$U95, b1 = result[2, ]$U95),
-    color = palette()[4], lty = 2, alpha = 0.5
-  ) +
-  stat_function(
-    fun = plotFunc,
-    args = list(b0 = result[1, ]$L95, b1 = result[2, ]$L95), color = palette()[4], lty = 2, alpha = 0.5
-  )
-
-
-# 課題 ----------------------------------------------------------------------
-
-dat3 <- dat %>%
-  dplyr::filter(position != "投手") %>%
-  dplyr::select(AtBats, Hit, salary) %>%
-  na.omit() %>%
-  dplyr::mutate(salary.z = (salary - mean(salary)) / sd(salary)) %>%
-  dplyr::select(-salary)
-
-dataSet <- list(N = NROW(dat3), AB = dat3$AtBats, Hit = dat3$Hit, X = dat3$salary.z)
