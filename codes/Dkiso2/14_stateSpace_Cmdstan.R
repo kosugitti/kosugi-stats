@@ -11,11 +11,11 @@ rm(list = ls())
 library(tidyverse)
 library(cmdstanr)
 source("00_Appendix2_functions.R")
-dat <- read_csv("Weight.csv")  ## サイトで追記: 体重のデータ(テキストには読み込みのコードがない)
 
 
 # コード16.2 状態空間モデルのコード --------------------------------------
 
+dat <- read_csv("Weight.csv")
 dat1 <- dat %>%
   filter(date > "2020/01/01") %>%
   mutate(date = as.Date(date))
@@ -82,7 +82,33 @@ fullDays <-
 dataSet <- list(L = NROW(fullDays), W = fullDays$weight,
                 Nmiss = sum(fullDays$weight == 999))
 
-# コード16.7 プロット用にデータを整形する関数とプロットのコード ------------------------
+# コード16.7 欠測値補間モデルの推定 --------------------------------------
+
+model2 <- cmdstan_model("StateSpaceMiss.stan")
+fit2 <- model2$sample(
+  data = dataSet,
+  chains = 4,
+  parallel_chains = 4
+)
+
+summaryFunction <- function(fit) {
+  fit.df <- fit$draws() %>%
+    posterior::as_draws_df() %>%
+    as_tibble() %>%
+    select(-.chain, -.iteration, -.draw) %>%
+    rowid_to_column("iter") %>%
+    pivot_longer(-iter, names_to = "Varname") %>%
+    group_by(Varname) %>%
+    summarise(
+      MAP = map_estimation(value),
+      L95 = quantile(value, probs = 0.025),
+      U95 = quantile(value, probs = 0.975)
+    )
+  return(fit.df)
+}
+fit2.df <- summaryFunction(fit2)
+
+# コード16.8 プロット用にデータを整形する関数とプロットのコード ------------------------
 
 Est2 <- fit2.df %>%
   dplyr::filter(str_detect(Varname, "mu")) %>%
@@ -137,30 +163,94 @@ g <- ggplot(data = plot.tmp) +
                 limits = as.Date(c("2020-01-01", "2020-05-01"))) +
   theme(legend.position = "none")
 
-# コード16.8 予想される2021年末の体重(一部略) ------------------------------
+# コード16.9 年末までデータを伸ばして推定する ---------------------------------
+
+fullDays <-
+  data.frame(date = as.Date("2020/01/01"):as.Date("2021/12/31")) %>%
+  mutate(date = as.Date(date, origin = "1970-01-01")) %>%
+  left_join(dat1, by = "date") %>%
+  tidyr::replace_na(list(weight = 999, bodyFat = 999))
+dataSet <- list(L = NROW(fullDays), W = fullDays$weight,
+                Nmiss = sum(fullDays$weight == 999))
+fit2 <- model2$sample(
+  data = dataSet,
+  chains = 4,
+  parallel_chains = 4
+)
+fit2.df <- summaryFunction(fit2)
+Est2 <- fit2.df %>%
+  dplyr::filter(str_detect(Varname, "mu")) %>%
+  dplyr::filter(!str_detect(Varname, "muZero")) %>%
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
+  as.numeric()) %>%
+  arrange(ID) %>%
+  select(ID, MAP, U95, L95)
+Est2miss <- fit2.df %>%
+  dplyr::filter(str_detect(Varname, "Miss_W")) %>%
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
+  as.numeric()) %>%
+  arrange(ID) %>%
+  select(ID, MAP, U95, L95)
+plot.tmp <- plotFunction(fullDays, Est2, Est2miss)
+g2 <- g %+% plot.tmp +
+  scale_x_date(date_breaks = "1 month",
+               limits = as.Date(c("2021-05-01", "2021-12-31")))
+plot(g2)
+
+# コード16.10 予想される2021年末の体重(一部略) -----------------------------
 
 plot.tmp %>% tail
 ## # A tibble: 6 × 11
 ## # Rowwise:
-##    ID date       weight bodyFat   MAP   U95   L95   FLG weight2
-##   <dbl> <date>    <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>
-##   738 2021-12-26    999      NA  82.2  83.8  80.5     2    82.1
-##   739 2021-12-27    999      NA  82.3  83.9  80.4     2    82.1
-##   740 2021-12-28    999      NA  82.2  83.9  80.4     2    82.2
-##   741 2021-12-29    999      NA  82.2  84.0  80.4     2    82.0
-##   742 2021-12-30    999      NA  82.3  84.0  80.3     2    82.3
-##   743 2021-12-31    999      NA  82.3  84.0  80.3     2    82.2
+##      ID date       weight bodyFat   MAP   U95   L95   FLG weight2 weight2U
+##   <dbl> <date>      <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>    <dbl>
+## 1   738 2021-12-26    999     999  82.3  83.8  80.5     2    82.1     84.0
+## 2   739 2021-12-27    999     999  82.3  83.8  80.5     2    82.1     84.0
+## 3   740 2021-12-28    999     999  82.4  83.9  80.5     2    81.9     84.0
+## 4   741 2021-12-29    999     999  82.3  83.9  80.5     2    82.1     84.1
+## 5   742 2021-12-30    999     999  82.2  84.0  80.4     2    82.2     84.1
+## 6   743 2021-12-31    999     999  82.3  84.0  80.4     2    82.2     84.2
+## # ℹ 1 more variable: weight2L <dbl>
 
-# コード16.10 2階差分トレンドで予想される2021年末の体重(一部略) --------------------
+# コード16.12 2階差分トレンドモデルの推定 ----------------------------------
+
+model3 <- cmdstan_model("StateSpaceTrend.stan")
+fit3 <- model3$sample(
+  data = dataSet,
+  chains = 4,
+  parallel_chains = 4
+)
+fit3.df <- summaryFunction(fit3)
+Est3 <- fit3.df %>%
+  dplyr::filter(str_detect(Varname, "mu")) %>%
+  dplyr::filter(!str_detect(Varname, "muZero")) %>%
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
+  as.numeric()) %>%
+  arrange(ID) %>%
+  select(ID, MAP, U95, L95)
+Est3miss <- fit3.df %>%
+  dplyr::filter(str_detect(Varname, "Miss_W")) %>%
+  dplyr::mutate(ID = str_extract(Varname, pattern = "\\d+") %>%
+  as.numeric()) %>%
+  arrange(ID) %>%
+  select(ID, MAP, U95, L95)
+plot.tmp <- plotFunction(fullDays, Est3, Est3miss)
+g3 <- g %+% plot.tmp +
+  scale_x_date(date_breaks = "1 month",
+               limits = as.Date(c("2021-05-01", "2021-12-31")))
+plot(g3)
+
+# コード16.13 2階差分トレンドで予想される2021年末の体重(一部略) --------------------
 
 plot.tmp %>% tail()
 ## # A tibble: 6 × 11
 ## # Rowwise:
-##    ID date       weight bodyFat   MAP   U95   L95   FLG weight2
-## <dbl> <date>    <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>
-##   738 2021-12-26    999      NA  83.9  85.6  81.5     2    83.6
-##   739 2021-12-27    999      NA  83.9  85.8  81.5     2    83.8
-##   740 2021-12-28    999      NA  84.0  85.9  81.4     2    83.8
-##   741 2021-12-29    999      NA  84.1  86.1  81.4     2    83.9
-##   742 2021-12-30    999      NA  84.2  86.3  81.3     2    84.1
-##   743 2021-12-31    999      NA  84.2  86.5  81.2     2    84.0
+##      ID date       weight bodyFat   MAP   U95   L95   FLG weight2 weight2U
+##   <dbl> <date>      <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>   <dbl>    <dbl>
+## 1   738 2021-12-26    999     999  83.2  85.5  82.0     2    83.1     85.6
+## 2   739 2021-12-27    999     999  83.3  85.7  81.9     2    83.2     85.8
+## 3   740 2021-12-28    999     999  83.4  85.9  81.9     2    83.4     86.0
+## 4   741 2021-12-29    999     999  83.5  86.0  81.9     2    83.7     86.1
+## 5   742 2021-12-30    999     999  83.5  86.2  81.9     2    83.5     86.3
+## 6   743 2021-12-31    999     999  83.6  86.4  81.8     2    83.7     86.5
+## # ℹ 1 more variable: weight2L <dbl>

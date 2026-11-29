@@ -15,10 +15,10 @@ source("00_Appendix2_functions.R")
 
 # コード7.3 優越率，閾上率を推定するコード -----------------------------------
 
-modelC <- cmdstanr::cmdstan_model("ttest03.stan")  ## サイトで追記: テキストではコード7.6で作るモデルを先に作っておく
 groupA <- c(30, 50, 70, 90, 60, 50, 70, 60)
 groupB <- c(20, 40, 60, 40, 40, 50, 40, 30)
 dataSet <- list(X1 = groupA, X2 = groupB, N1 = 8, N2 = 8, C = 3)
+modelC <- cmdstanr::cmdstan_model("ttest03.stan")
 sampling2 <- modelC$sample(
   data = dataSet,
   chains = 4,

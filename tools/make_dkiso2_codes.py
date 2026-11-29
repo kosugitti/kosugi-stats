@@ -4,9 +4,8 @@
 # Stan のコード(stan: ラベル)は載せない＝学生が書く。課題の配布コード(codes/Dkiso2/kadai/)は別に置く
 import re
 # テキストのコードだけでは通らないところの補い(サイトで追記・2026-11-29 の通し確認で判明)
-PRELUDE = {"13": ['dat <- read_csv("Weight.csv")  ## サイトで追記: 体重のデータ(テキストには読み込みのコードがない)'],
-           "14": ['dat <- read_csv("Weight.csv")  ## サイトで追記: 体重のデータ(テキストには読み込みのコードがない)']}
-BEFORE = {("05", "7.3"): ['modelC <- cmdstanr::cmdstan_model("ttest03.stan")  ## サイトで追記: テキストではコード7.6で作るモデルを先に作っておく']}
+PRELUDE = {}  # 第15・16講のデータの読み込みはテキストに入った(3.3.10)
+BEFORE = {}  # コード7.3 の modelC はテキストに入った(3.3.10)
 ELLIPSIS_RE = re.compile(r"^\s*\.\.\.(\(.*\))?\.*\s*$")
 STAN_RE = re.compile(r"^\s*(data|parameters|model|generated quantities|transformed data|transformed parameters|functions)\s*\{", re.M)
 from pathlib import Path
