@@ -68,3 +68,10 @@ gh api -X PUT repos/kosugitti/kosugi-stats/pages -F https_enforced=true
 
 ## 2026-11-20
 - `qa-interaction.qmd` を追加(ナビには載せず URL を LINE で配る用)＝LINE「専大心理統計」の質問「独立変数どうしに相関はあるが交互作用はない，をどう解釈するか」への解説。例1(r=.30・交互作用なし＝平行線)と例2(r=0・交互作用あり＝傾きが違う)をシミュレーションで示し，2×2 の表と卒論の書き方の例。set.seed(20261185)＝例1の交互作用が 0.13(p=.76)・例2 が 4.40 になる種を探して選んだ(最初の種では例1が偶然 p=.005 になった)
+
+## 2026-11-29 応用(Dkiso2)の各回のコードをテキストと一対一に
+- 先生の方針で作り直し: 各回の `codes/Dkiso2/NN_*.R` はテキストの R の掲載コードだけ(`tools/make_dkiso2_codes.py` で生成・手で書かない)。Stan は載せない(学生が書く)・課題のコードは `kadai/chNN_kadai.R` に別置き(第7〜10回)・rstan 版は廃止して表から外した
+- テキストの出力と図を出すコードは `tools/dkiso2_extras/NN.R`(`#@ after X.Y`)から「サイトで追記」として差し込む
+- テキストの Stan(R_source_course2/cmdstan の元の名前)を当てて全14回を通しで実行し，最後は 3.3.12 の形で 14/14 通過(scratchpad の dkiso2_run・テスト用 Stan はリポジトリに入れない)
+- PDF を後期 3.3.9→3.3.13 に差し替え(05bd12a・480a935・54b9009・65e8c2b・23c2566・8ecd3f3・c9a67dc・63bfa6d)
+- 未追跡の `codes/Dkiso1/22_kadai.R` とその docs/ の写しは別件なので触っていない
