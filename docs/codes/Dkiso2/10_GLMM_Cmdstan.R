@@ -70,6 +70,42 @@ fit %>%
 
 
 
+# 階層線形モデル(コード12.4) ------------------------------------------------------
+
+### 2020年度の野手で，年俸が1000万円を超える選手(12球団・232人)の本塁打数を年俸で
+dat_hr <- baseball %>%
+  filter(Year == "2020年度") %>%
+  filter(position != "投手") %>%
+  filter(salary > 1000) %>%
+  mutate(salary = salary / 1000) %>%
+  select(Name, team, salary, HR) %>%
+  na.omit() %>%
+  mutate(teamID = as.numeric(as.factor(team)))
+
+dataSet <- list(
+  L = NROW(dat_hr),
+  G = max(dat_hr$teamID),
+  Gindex = dat_hr$teamID,
+  X = dat_hr$salary,
+  Y = dat_hr$HR
+)
+
+model_hlm <- cmdstanr::cmdstan_model("hlm_poisson.stan")
+fit <- model_hlm$sample(
+  data = dataSet,
+  chains = 4,
+  parallel_chains = 4,
+  iter_warmup = 1000,
+  iter_sampling = 5000,
+  seed = 1
+)
+
+fit %>%
+  MCMCtoDF() %>%
+  filter(name %in% c("gamma0", "gamma1", "tau0", "tau1")) %>%
+  MCMCsummary(prob = 0.95)
+
+
 # 課題1，打率のデータ整形 ------------------------------------------------------------
 
 dat <- baseball %>%
