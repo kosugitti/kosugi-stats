@@ -206,6 +206,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#claude.mdからの退避-2026-07-17" id="toc-claude.mdからの退避-2026-07-17" class="nav-link" data-scroll-target="#claude.mdからの退避-2026-07-17">CLAUDE.mdからの退避 (2026-07-17)</a></li>
   <li><a href="#第20章のコードを新版に" id="toc-第20章のコードを新版に" class="nav-link" data-scroll-target="#第20章のコードを新版に">2026-10-28 第20章のコードを新版に</a></li>
   <li><a href="#section-2" id="toc-section-2" class="nav-link" data-scroll-target="#section-2">2026-11-20</a></li>
+  <li><a href="#応用dkiso2の各回のコードをテキストと一対一に" id="toc-応用dkiso2の各回のコードをテキストと一対一に" class="nav-link" data-scroll-target="#応用dkiso2の各回のコードをテキストと一対一に">2026-11-29 応用(Dkiso2)の各回のコードをテキストと一対一に</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -296,6 +297,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="section-2">2026-11-20</h2>
 <ul>
 <li><code>qa-interaction.qmd</code> を追加(ナビには載せず URL を LINE で配る用)＝LINE「専大心理統計」の質問「独立変数どうしに相関はあるが交互作用はない，をどう解釈するか」への解説。例1(r=.30・交互作用なし＝平行線)と例2(r=0・交互作用あり＝傾きが違う)をシミュレーションで示し，2×2 の表と卒論の書き方の例。set.seed(20261185)＝例1の交互作用が 0.13(p=.76)・例2 が 4.40 になる種を探して選んだ(最初の種では例1が偶然 p=.005 になった)</li>
+</ul>
+</section>
+<section id="応用dkiso2の各回のコードをテキストと一対一に" class="level2">
+<h2 class="anchored" data-anchor-id="応用dkiso2の各回のコードをテキストと一対一に">2026-11-29 応用(Dkiso2)の各回のコードをテキストと一対一に</h2>
+<ul>
+<li>先生の方針で作り直し: 各回の <code>codes/Dkiso2/NN_*.R</code> はテキストの R の掲載コードだけ(<code>tools/make_dkiso2_codes.py</code> で生成・手で書かない)。Stan は載せない(学生が書く)・課題のコードは <code>kadai/chNN_kadai.R</code> に別置き(第7〜10回)・rstan 版は廃止して表から外した</li>
+<li>テキストの出力と図を出すコードは <code>tools/dkiso2_extras/NN.R</code>(<code>#@ after X.Y</code>)から「サイトで追記」として差し込む</li>
+<li>テキストの Stan(R_source_course2/cmdstan の元の名前)を当てて全14回を通しで実行し，最後は 3.3.12 の形で 14/14 通過(scratchpad の dkiso2_run・テスト用 Stan はリポジトリに入れない)</li>
+<li>PDF を後期 3.3.9→3.3.13 に差し替え(05bd12a・480a935・54b9009・65e8c2b・23c2566・8ecd3f3・c9a67dc・63bfa6d)</li>
+<li>未追跡の <code>codes/Dkiso1/22_kadai.R</code> とその docs/ の写しは別件なので触っていない</li>
 </ul>
 
 
