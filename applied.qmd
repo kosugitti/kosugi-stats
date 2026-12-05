@@ -66,7 +66,7 @@ title: "心理学データ解析応用"
 | 08 | カテゴリカル分布を使って | [08_categoricalCmdstan.R](codes/Dkiso2/08_categoricalCmdstan.R) | [ch08_kadai.R](codes/Dkiso2/kadai/ch08_kadai.R) |
 | 09 | 一般化線形モデル | [09_GLM_Cmdstan.R](codes/Dkiso2/09_GLM_Cmdstan.R) | [ch09_kadai.R](codes/Dkiso2/kadai/ch09_kadai.R) |
 | 10 | 階層線形モデル | [10_GLMM_Cmdstan.R](codes/Dkiso2/10_GLMM_Cmdstan.R) | [ch10_kadai.R](codes/Dkiso2/kadai/ch10_kadai.R) |
-| 11 | 混合分布モデル | [11_Mixture_Cmdstan.R](codes/Dkiso2/11_Mixture_Cmdstan.R) |  |
+| 11 | 混合分布モデル | [11_Mixture_Cmdstan.R](codes/Dkiso2/11_Mixture_Cmdstan.R) | [ch11_kadai.R](codes/Dkiso2/kadai/ch11_kadai.R) |
 | 12 | 項目反応理論 | [12_IRT_Cmdstan.R](codes/Dkiso2/12_IRT_Cmdstan.R) |  |
 | 13 | 変化点と折れ線回帰 | [13_changePoint_Cmdstan.R](codes/Dkiso2/13_changePoint_Cmdstan.R) |  |
 | 14 | 状態空間モデル | [14_stateSpace_Cmdstan.R](codes/Dkiso2/14_stateSpace_Cmdstan.R) |  |
