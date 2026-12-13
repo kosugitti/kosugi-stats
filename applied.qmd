@@ -52,7 +52,7 @@ title: "心理学データ解析応用"
 
 ### 各回のコード
 
-「テキストのRコード」は，テキストに載っているRのコードを，コード番号と同じ順に並べたものです。Stanのコードは載せていないので，テキストを見ながら自分で書いてください。課題の配布コードは，データの読み込みと加工まで入ったRコードです(第7回から)。Stanのコードを自分で書き，配布コードの指示どおりに実行して提出してください。データ`BaseballDecade.csv`は[こちら](codes/SampleData/BaseballDecade.csv)からダウンロードできます。
+「テキストのRコード」は，テキストに載っているRのコードを，コード番号と同じ順に並べたものです。Stanのコードは載せていないので，テキストを見ながら自分で書いてください。課題の配布コードは，データの読み込みと加工まで入ったRコードです(第7回から)。Stanのコードを自分で書き，配布コードの指示どおりに実行して提出してください。データ`BaseballDecade.csv`は[こちら](codes/SampleData/BaseballDecade.csv)から，第12回(項目反応理論)のデータ`IRTsample.csv`は[こちら](codes/SampleData/IRTsample.csv)からダウンロードできます。
 
 | 回 | テーマ | テキストのRコード | 課題の配布コード |
 |----|--------|------------------|------------------|
@@ -67,7 +67,7 @@ title: "心理学データ解析応用"
 | 09 | 一般化線形モデル | [09_GLM_Cmdstan.R](codes/Dkiso2/09_GLM_Cmdstan.R) | [ch09_kadai.R](codes/Dkiso2/kadai/ch09_kadai.R) |
 | 10 | 階層線形モデル | [10_GLMM_Cmdstan.R](codes/Dkiso2/10_GLMM_Cmdstan.R) | [ch10_kadai.R](codes/Dkiso2/kadai/ch10_kadai.R) |
 | 11 | 混合分布モデル | [11_Mixture_Cmdstan.R](codes/Dkiso2/11_Mixture_Cmdstan.R) | [ch11_kadai.R](codes/Dkiso2/kadai/ch11_kadai.R) |
-| 12 | 項目反応理論 | [12_IRT_Cmdstan.R](codes/Dkiso2/12_IRT_Cmdstan.R) |  |
+| 12 | 項目反応理論 | [12_IRT_Cmdstan.R](codes/Dkiso2/12_IRT_Cmdstan.R) | [ch12_kadai.R](codes/Dkiso2/kadai/ch12_kadai.R) |
 | 13 | 変化点と折れ線回帰 | [13_changePoint_Cmdstan.R](codes/Dkiso2/13_changePoint_Cmdstan.R) |  |
 | 14 | 状態空間モデル | [14_stateSpace_Cmdstan.R](codes/Dkiso2/14_stateSpace_Cmdstan.R) |  |
 
