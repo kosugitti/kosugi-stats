@@ -36,7 +36,7 @@ title: "心理学データ解析"
 - [家賃のデータ](codes/SampleData/yachin.csv)
 - [項目反応理論用のデータ](codes/SampleData/IRTsample.csv)
 - [体重推移のデータ](codes/SampleData/Weight.csv)
-- [M-1グランプリの評定データ](codes/SampleData/M1score2023.csv)
+- [M-1グランプリの評定データ(2001〜2026年)](codes/SampleData/M1score2026.csv)
 
 ## 各章のコード
 

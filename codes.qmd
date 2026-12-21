@@ -12,7 +12,7 @@ title: "コードとデータ"
 | [yachin.csv](codes/SampleData/yachin.csv) | 家賃のデータ |
 | [IRTsample.csv](codes/SampleData/IRTsample.csv) | 項目反応理論用のデータ |
 | [Weight.csv](codes/SampleData/Weight.csv) | 体重推移のデータ |
-| [M1score2023.csv](codes/SampleData/M1score2023.csv) | M-1グランプリの評定データ |
+| [M1score2026.csv](codes/SampleData/M1score2026.csv) | M-1グランプリの評定データ(2001〜2026年) |
 
 ## データ解析 Rコード
 

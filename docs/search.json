@@ -109,7 +109,7 @@
     "href": "codes.html#サンプルデータ",
     "title": "コードとデータ",
     "section": "サンプルデータ",
-    "text": "サンプルデータ\n\n\n\nファイル\n内容\n\n\n\n\nBaseballDecade.csv\n野球選手のデータ 10年度分\n\n\nyachin.csv\n家賃のデータ\n\n\nIRTsample.csv\n項目反応理論用のデータ\n\n\nWeight.csv\n体重推移のデータ\n\n\nM1score2023.csv\nM-1グランプリの評定データ"
+    "text": "サンプルデータ\n\n\n\nファイル\n内容\n\n\n\n\nBaseballDecade.csv\n野球選手のデータ 10年度分\n\n\nyachin.csv\n家賃のデータ\n\n\nIRTsample.csv\n項目反応理論用のデータ\n\n\nWeight.csv\n体重推移のデータ\n\n\nM1score2026.csv\nM-1グランプリの評定データ(2001〜2026年)"
   },
   {
     "objectID": "codes.html#データ解析-rコード",
@@ -228,7 +228,7 @@
     "href": "basic.html#サンプルデータ",
     "title": "心理学データ解析",
     "section": "サンプルデータ",
-    "text": "サンプルデータ\n\n野球選手のデータ 10年度分\n家賃のデータ\n項目反応理論用のデータ\n体重推移のデータ\nM-1グランプリの評定データ"
+    "text": "サンプルデータ\n\n野球選手のデータ 10年度分\n家賃のデータ\n項目反応理論用のデータ\n体重推移のデータ\nM-1グランプリの評定データ(2001〜2026年)"
   },
   {
     "objectID": "basic.html#各章のコード",
